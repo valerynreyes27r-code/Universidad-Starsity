@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STARSITY - Portal del Estudiante</title>
+    <link rel="stylesheet" href="../estilos.css">
+</head>
+
+<body>
+
+<header class="encabezado">
+    <img src="../Recursos/Logo.png" class="logo" alt="Logo Universidad Cultural STARSITY">
+    <h1>Universidad Cultural STARSITY</h1>
+    <h2 style="color: white;">Portal web institucional</h2>
+    
+</header>
+
+<main class="panel-contenedor">
+
+    <section class="bienvenida">
+        <h2>Portal del Estudiante</h2>
+        <h3>¡Bienvenido, <span id="nombreUsuario">Estudiante</span>!</h3>
+        <p>
+            Nos alegra tenerte en la Universidad Cultural STARSITY.
+            Desde este espacio podrás consultar información y acceder a los servicios disponibles para nuestra comunidad estudiantil.
+        </p>
+        <button id="btnCerrar" class="cerrar-sesion">Cerrar Sesión</button>
+    </section>
+
+    <section>
+        <h2 style="color: darkred;">Mi espacio académico</h2>
+
+        <div class="panel-grid">
+            <!-- 1. MI PERFIL -->
+            <article class="panel-card">
+                <div>
+                    <h3>Mi perfil</h3>
+                    <p>Consulta y actualiza tu información personal, direcciones, teléfonos, correos, contactos de emergencia, estado civil y contraseña.</p>
+                </div>
+                <a href="perfil-estudiante.html" class="btn-accion">Ver mi perfil</a>
+            </article>
+
+            <!-- 2. INSCRIPCIÓN -->
+            <article class="panel-card">
+                <div>
+                    <h3>Inscripción</h3>
+                    <p>Ver Horario de Alumno, Historial de Inscripción y Proyección de Alumno.</p>
+                </div>
+                <button type="button" id="btnOpcionesInscripcion" class="btn-accion">Opciones de Inscripcion</button>
+            </article>
+
+            <!-- 3. REGISTROS DE ALUMNOS -->
+            <article class="panel-card">
+                <div>
+                    <h3>Registros de Alumnos</h3>
+                    <p>Ver Información de Alumno, calificaciones e histórico académico.</p>
+                </div>
+                <button type="button" id="btnConsultarRegistros" class="btn-accion">Consultar</button>
+            </article>
+        </div>
+    </section>
+
+    <!-- ÁREA INTERACTIVA DE INSCRIPCIÓN -->
+    <section id="moduloInscripcion" class="modulo-interactivo" style="display: none;">
+        <h3>Opciones de Inscripción</h3>
+        <div class="sub-menu-botones" id="menuInscripcion">
+            <button type="button" data-opcion="periodo">Seleccionar Periodo</button>
+            <button type="button" data-opcion="agregar-eliminar">Agregar o Eliminar Clases</button>
+            <button type="button" data-opcion="buscar">Buscar Clases</button>
+            <button type="button" data-opcion="horario">Horario de alumno</button>
+            <button type="button" data-opcion="calendario">Calendario de Inscripción</button>
+            <button type="button" data-opcion="historial">Historial de Inscripción</button>
+            <button type="button" data-opcion="proyeccion">Proyección de Alumno</button>
+        </div>
+        <div id="contenidoInscripcion"></div>
+    </section>
+
+    <!-- ÁREA INTERACTIVA DE REGISTROS DE ALUMNOS -->
+    <section id="moduloRegistros" class="modulo-interactivo" style="display: none;">
+        <h3>Registros de Alumnos</h3>
+        <div class="sub-menu-botones" id="menuRegistros">
+            <button type="button" data-registro="retenciones">Ver Retenciones</button>
+            <button type="button" data-registro="historial-acad">Historial Académico</button>
+            <button type="button" data-registro="evaluacion-grado">Evaluación de Grado</button>
+            <button type="button" data-registro="info-alumno">Ver Información de Alumno</button>
+        </div>
+        <div id="contenidoRegistros"></div>
+    </section>
+
+</main>
+
+<footer class="pie-admin">
+    <p>© 2026 Universidad Cultural STARSITY. Todos los derechos reservados.</p>
+</footer>
+
+<script src="Script.js"></script>
+<script>
+    const usuario = sessionStorage.getItem("usuarioLogueado") || "estudiante1";
+    const rol = sessionStorage.getItem("rol") || "user";
+
+    let nombreCompleto = usuario;
+    try {
+        const listaUsuarios = JSON.parse(localStorage.getItem("usuarios") || "[]");
+        const encontrado = Array.isArray(listaUsuarios)
+            ? listaUsuarios.find(u => (u.usuario || "").toLowerCase() === usuario.toLowerCase())
+            : null;
+
+        if (encontrado) {
+            const nombre = encontrado.nombre || encontrado.nombrePila || "";
+            const apellido = encontrado.apellido || "";
+            const armado = `${nombre} ${apellido}`.trim();
+            if (armado) {
+                nombreCompleto = armado;
+            }
+        } else if (sessionStorage.getItem("nombrePila")) {
+            nombreCompleto = sessionStorage.getItem("nombrePila");
+        }
+    } catch {
+        nombreCompleto = sessionStorage.getItem("nombrePila") || usuario;
+    }
+
+    document.getElementById("nombreUsuario").textContent = nombreCompleto;
+
+    let periodoSeleccionado = "2026-2";
+
+    document.getElementById("btnCerrar").addEventListener("click", function () {
+        sessionStorage.clear();
+        window.location.replace("../index.html");
+    });
+
+    document.getElementById("btnOpcionesInscripcion").addEventListener("click", function () {
+        document.getElementById("moduloRegistros").style.display = "none";
+        const mod = document.getElementById("moduloInscripcion");
+        mod.style.display = "block";
+        renderizarOpcionInscripcion("agregar-eliminar");
+    });
+
+    document.getElementById("btnConsultarRegistros").addEventListener("click", function () {
+        document.getElementById("moduloInscripcion").style.display = "none";
+        const mod = document.getElementById("moduloRegistros");
+        mod.style.display = "block";
+        renderizarRegistro("info-alumno");
+    });
+
+    document.querySelectorAll("#menuInscripcion button").forEach(btn => {
+        btn.addEventListener("click", () => renderizarOpcionInscripcion(btn.dataset.opcion));
+    });
+
+    document.querySelectorAll("#menuRegistros button").forEach(btn => {
+        btn.addEventListener("click", () => renderizarRegistro(btn.dataset.registro));
+    });
+
+    function renderizarOpcionInscripcion(opcion) {
+        const cont = document.getElementById("contenidoInscripcion");
+        const inscritas = obtenerMateriasDeEstudiante(usuario);
+
+        if (opcion === "periodo") {
+            cont.innerHTML = `
+                <h4>Seleccionar Periodo</h4>
+                <div class="form-grupo">
+                    <label for="selectPeriodo">Periodo académico activo:</label>
+                    <select id="selectPeriodo">
+                        <option value="2026-2" ${periodoSeleccionado === "2026-2" ? "selected" : ""}>2026-2 (Actual)</option>
+                        <option value="2026-1" ${periodoSeleccionado === "2026-1" ? "selected" : ""}>2026-1</option>
+                    </select>
+                </div>
+                <p>Periodo seleccionado: <strong>${periodoSeleccionado}</strong></p>
+            `;
+            document.getElementById("selectPeriodo").addEventListener("change", (e) => {
+                periodoSeleccionado = e.target.value;
+                renderizarOpcionInscripcion("periodo");
+            });
+            return;
+        }
+
+        if (opcion === "agregar-eliminar") {
+            const filasCatalogo = CATALOGO_MATERIAS.map(mat => {
+                const yaInscrita = inscritas.some(i => i.codigo === mat.codigo);
+                return `
+                    <tr>
+                        <td>${mat.codigo}</td>
+                        <td>${mat.nombre}</td>
+                        <td>${mat.docenteNombre}</td>
+                        <td>${mat.horario}</td>
+                        <td>${mat.creditos}</td>
+                        <td>
+                            ${yaInscrita
+                                ? `<button class="btn-peligro" onclick="accionEliminar('${mat.codigo}')">Eliminar</button>`
+                                : `<button class="btn-accion" style="margin-top:0" onclick="accionInscribir('${mat.codigo}')">Agregar</button>`
+                            }
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+
+            cont.innerHTML = `
+                <h4>Agregar o Eliminar Clases (Periodo ${periodoSeleccionado})</h4>
+                <p>Al agregar o eliminar una clase, se actualiza de inmediato tu horario y el listado del docente responsable.</p>
+                <table class="tabla-starsity">
+                    <thead>
+                        <tr><th>Código</th><th>Asignatura</th><th>Docente Responsable</th><th>Horario</th><th>Créditos</th><th>Acción</th></tr>
+                    </thead>
+                    <tbody>${filasCatalogo}</tbody>
+                </table>
+            `;
+            return;
+        }
+
+        if (opcion === "buscar") {
+            cont.innerHTML = `
+                <h4>Buscar Clases</h4>
+                <div class="form-grupo">
+                    <input type="text" id="inputBuscarClase" placeholder="Buscar por código, asignatura o docente...">
+                </div>
+                <div id="resultadoBusqueda"></div>
+            `;
+            const pintarResultados = (filtro = "") => {
+                const f = filtro.toLowerCase();
+                const filtradas = CATALOGO_MATERIAS.filter(m =>
+                    m.codigo.toLowerCase().includes(f) ||
+                    m.nombre.toLowerCase().includes(f) ||
+                    m.docenteNombre.toLowerCase().includes(f)
+                );
+                document.getElementById("resultadoBusqueda").innerHTML = `
+                    <table class="tabla-starsity">
+                        <thead><tr><th>Código</th><th>Asignatura</th><th>Docente Responsable</th><th>Horario</th></tr></thead>
+                        <tbody>${filtradas.map(m => `<tr><td>${m.codigo}</td><td>${m.nombre}</td><td>${m.docenteNombre}</td><td>${m.horario}</td></tr>`).join("")}</tbody>
+                    </table>
+                `;
+            };
+            pintarResultados();
+            document.getElementById("inputBuscarClase").addEventListener("input", (e) => pintarResultados(e.target.value));
+            return;
+        }
+
+        if (opcion === "horario") {
+            cont.innerHTML = `
+                <h4>Horario de Alumno (${nombreCompleto})</h4>
+                <table class="tabla-starsity">
+                    <thead><tr><th>Código</th><th>Asignatura</th><th>Horario</th><th>Docente Responsable</th></tr></thead>
+                    <tbody>
+                        ${inscritas.length ? inscritas.map(m => `
+                            <tr>
+                                <td>${m.codigo}</td>
+                                <td>${m.nombre}</td>
+                                <td>${m.horario}</td>
+                                <td><strong>${m.docenteNombre}</strong></td>
+                            </tr>
+                        `).join("") : `<tr><td colspan="4">No tienes clases inscritas actualmente.</td></tr>`}
+                    </tbody>
+                </table>
+            `;
+            return;
+        }
+
+        if (opcion === "calendario") {
+            cont.innerHTML = `
+                <h4>Calendario de Inscripción</h4>
+                <ul>
+                    <li><strong>Selección de asignaturas:</strong> 10 de agosto – 25 de agosto</li>
+                    <li><strong>Retiro y adición de materias:</strong> 26 de agosto – 5 de septiembre</li>
+                    <li><strong>Publicación de actas finales:</strong> 15 de diciembre</li>
+                </ul>
+            `;
+            return;
+        }
+
+        if (opcion === "historial") {
+            cont.innerHTML = `
+                <h4>Historial de Inscripción</h4>
+                <table class="tabla-starsity">
+                    <thead><tr><th>Periodo</th><th>Código</th><th>Asignatura</th><th>Docente Responsable</th></tr></thead>
+                    <tbody>
+                        ${inscritas.map(m => `<tr><td>${m.periodo}</td><td>${m.codigo}</td><td>${m.nombre}</td><td>${m.docenteNombre}</td></tr>`).join("")}
+                    </tbody>
+                </table>
+            `;
+            return;
+        }
+
+        if (opcion === "proyeccion") {
+            const totalCreditos = inscritas.reduce((acc, m) => acc + m.creditos, 0);
+            cont.innerHTML = `
+                <h4>Proyección de Alumno</h4>
+                <p>Créditos inscritos actualmente: <strong>${totalCreditos} créditos</strong></p>
+                <p>Próximas asignaturas sugeridas según pensum: <em>Programación Orientada a Objetos (INF-201)</em>, <em>Cálculo Integral (MAT-201)</em>.</p>
+            `;
+        }
+    }
+
+    window.accionInscribir = function (codigo) {
+        inscribirMateria(usuario, codigo);
+        renderizarOpcionInscripcion("agregar-eliminar");
+    };
+
+    window.accionEliminar = function (codigo) {
+        eliminarMateria(usuario, codigo);
+        renderizarOpcionInscripcion("agregar-eliminar");
+    };
+
+    function renderizarRegistro(tipo) {
+        const cont = document.getElementById("contenidoRegistros");
+        const perfil = obtenerPerfilEstudiante(usuario);
+        const inscritas = obtenerMateriasDeEstudiante(usuario);
+
+        if (tipo === "retenciones") {
+            const conRetencion = inscritas.filter(m => m.retencion);
+            cont.innerHTML = `
+                <h4>Ver Retenciones</h4>
+                ${conRetencion.length
+                    ? `<p style="color:#b71c1c;"><strong>Retención activa:</strong> Existen requisitos o trámites pendientes en ${conRetencion.map(m => m.nombre).join(", ")}.</p>`
+                    : `<p style="color:#2e7d32;"><strong>Sin retenciones:</strong> Tu cuenta estudiantil está al día.</p>`
+                }
+            `;
+        } else if (tipo === "historial-acad") {
+            cont.innerHTML = `
+                <h4>Historial Académico</h4>
+                <table class="tabla-starsity">
+                    <thead><tr><th>Código</th><th>Asignatura</th><th>Docente Responsable</th><th>Créditos</th><th>Calificación</th></tr></thead>
+                    <tbody>
+                        ${inscritas.map(m => `<tr><td>${m.codigo}</td><td>${m.nombre}</td><td>${m.docenteNombre}</td><td>${m.creditos}</td><td>${m.nota ?? "En curso"}</td></tr>`).join("")}
+                    </tbody>
+                </table>
+            `;
+        } else if (tipo === "evaluacion-grado") {
+            const creditosAprobados = inscritas.reduce((sum, m) => sum + m.creditos, 0);
+            cont.innerHTML = `
+                <h4>Evaluación de Grado</h4>
+                <p>Estudiante: <strong>${nombreCompleto}</strong> (${usuario})</p>
+                <p>Créditos acumulados en registro actual: <strong>${creditosAprobados}</strong></p>
+                <p>Estado de requisito de grado: <em>En proceso de acumulación de créditos y trabajo de grado</em>.</p>
+            `;
+        } else if (tipo === "info-alumno") {
+            cont.innerHTML = `
+                <h4>Ver Información de Alumno</h4>
+                <p><strong>Nombre completo:</strong> ${nombreCompleto}</p>
+                <p><strong>Usuario / Matrícula:</strong> ${usuario}</p>
+                <p><strong>Correo institucional:</strong> ${perfil.correo}</p>
+                <p><strong>Teléfono:</strong> ${perfil.telefono}</p>
+                <p><strong>Dirección:</strong> ${perfil.direccion}</p>
+                <p><strong>Estado civil:</strong> ${perfil.estadoCivil}</p>
+            `;
+        }
+    }
+</script>

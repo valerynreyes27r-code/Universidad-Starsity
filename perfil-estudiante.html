@@ -1,0 +1,127 @@
+HTML
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STARSITY - Mi Perfil Estudiantil</title>
+    <link rel="stylesheet" href="../estilos.css">
+</head>
+
+<body>
+
+<header class="encabezado">
+    <img src="../Recursos/Logo.png" class="logo" alt="Logo Universidad Cultural STARSITY">
+    <h1>Universidad Cultural STARSITY</h1>
+    <h2 style="color: white;">Información Personal del Estudiante</h2>
+</header>
+
+<main class="panel-contenedor">
+    <section class="bienvenida">
+        <h2>Mi Perfil — <span id="perfilUsuario">Estudiante</span></h2>
+        <p>Consulta y actualiza tus datos personales de forma segura.</p>
+        <a href="estudiante.html" class="btn-accion">Volver al Portal del Estudiante</a>
+    </section>
+
+    <section class="modulo-interactivo">
+        <h3>Resumen Actual</h3>
+        <div id="resumenPerfil"></div>
+    </section>
+
+    <section class="modulo-interactivo">
+        <h3>Actualizar Información Personal</h3>
+        <form id="formPerfil">
+            <div class="form-grupo">
+                <label for="direccion">Dirección:</label>
+                <input type="text" id="direccion" required>
+            </div>
+
+            <div class="form-grupo">
+                <label for="telefono">Teléfono:</label>
+                <input type="text" id="telefono" required>
+            </div>
+
+            <div class="form-grupo">
+                <label for="correo">Dirección de correo-e:</label>
+                <input type="email" id="correo" required>
+            </div>
+
+            <div class="form-grupo">
+                <label for="contactoEmergencia">Contacto de emergencia (Nombre, parentesco y teléfono):</label>
+                <input type="text" id="contactoEmergencia" required>
+            </div>
+
+            <div class="form-grupo">
+                <label for="estadoCivil">Estado civil:</label>
+                <select id="estadoCivil">
+                    <option value="Soltero/a">Soltero/a</option>
+                    <option value="Casado/a">Casado/a</option>
+                    <option value="Unión libre">Unión libre</option>
+                    <option value="Divorciado/a">Divorciado/a</option>
+                    <option value="Viudo/a">Viudo/a</option>
+                </select>
+            </div>
+
+            <hr style="margin: 20px 0;">
+            <h4>Cambiar contraseña</h4>
+
+            <div class="form-grupo">
+                <label for="nuevaPassword">Nueva contraseña (déjalo vacío si no deseas cambiarla):</label>
+                <input type="password" id="nuevaPassword" placeholder="Escribe una nueva contraseña">
+            </div>
+
+            <button type="submit" class="btn-accion">Guardar cambios</button>
+            <p id="mensajeGuardado" style="color: green; font-weight: bold; margin-top: 10px;"></p>
+        </form>
+    </section>
+</main>
+
+<script src="Script.js"></script>
+<script>
+    const usuario = sessionStorage.getItem("usuarioLogueado") || "estudiante1";
+    document.getElementById("perfilUsuario").textContent = usuario;
+
+    function cargarDatosEnFormulario() {
+        const datos = obtenerPerfilEstudiante(usuario);
+        document.getElementById("direccion").value = datos.direccion;
+        document.getElementById("telefono").value = datos.telefono;
+        document.getElementById("correo").value = datos.correo;
+        document.getElementById("contactoEmergencia").value = datos.contactoEmergencia;
+        document.getElementById("estadoCivil").value = datos.estadoCivil;
+
+        document.getElementById("resumenPerfil").innerHTML = `
+            <p><strong>Direcciones y teléfonos:</strong> ${datos.direccion} | Tel: ${datos.telefono}</p>
+            <p><strong>Dirección de correo-e:</strong> ${datos.correo}</p>
+            <p><strong>Contacto de emergencia:</strong> ${datos.contactoEmergencia}</p>
+            <p><strong>Estado civil:</strong> ${datos.estadoCivil}</p>
+            <p><strong>Contraseña:</strong> ••••••••</p>
+        `;
+    }
+
+    document.getElementById("formPerfil").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const actual = obtenerPerfilEstudiante(usuario);
+        const nuevaPass = document.getElementById("nuevaPassword").value.trim();
+
+        const actualizado = {
+            ...actual,
+            direccion: document.getElementById("direccion").value.trim(),
+            telefono: document.getElementById("telefono").value.trim(),
+            correo: document.getElementById("correo").value.trim(),
+            contactoEmergencia: document.getElementById("contactoEmergencia").value.trim(),
+            estadoCivil: document.getElementById("estadoCivil").value,
+            passwordActual: nuevaPass ? nuevaPass : actual.passwordActual
+        };
+
+        guardarPerfilEstudiante(usuario, actualizado);
+        document.getElementById("nuevaPassword").value = "";
+        document.getElementById("mensajeGuardado").textContent = "Información actualizada correctamente.";
+        cargarDatosEnFormulario();
+    });
+
+    cargarDatosEnFormulario();
+</script>
+
+</body>
+</html>

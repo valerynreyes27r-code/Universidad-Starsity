@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>STARSITY - Panel Administrativo</title>
+
+    <link rel="stylesheet" href="../estilos.css">
+
+
+</head>
+
+<body>
+
+<!-- ENCABEZADO INSTITUCIONAL -->
+
+<header class="encabezado">
+
+    <img src="../Recursos/Logo.png"
+         class="logo"
+         alt="Logo Universidad Cultural STARSITY">
+
+    <h1>Universidad Cultural STARSITY</h1>
+
+    <h2 style="color: white;">
+        Panel Administrativo
+    </h2>
+
+
+</header>
+
+
+<!-- BIENVENIDA DEL ADMINISTRADOR -->
+
+<main class="panel-contenedor">
+
+    <section class="bienvenida">
+
+        <h2>Panel de Control Administrativo</h2>
+
+        <h3>
+            Bienvenido, <span id="nombreAdmin">Administrador</span>
+        </h3>
+
+        <p>
+            Desde este espacio puedes administrar y supervisar
+            las actividades de la Universidad Cultural STARSITY.
+        </p>
+
+        <button id="btnCerrarAdmin" class="cerrar-sesion">
+            Cerrar Sesión
+        </button>
+
+    </section>
+
+
+    <!-- OPCIONES DEL ADMINISTRADOR -->
+
+    <section>
+
+        <h2> Administración de STARSITY</h2>
+
+        <div class="panel-grid">
+
+            <article class="panel-card">
+
+                <h3>Gestión de usuarios</h3>
+
+                <p>
+                    Consulta y administra las cuentas de los
+                    usuarios registrados en la universidad.
+                </p>
+
+                <a href="usuarios.html">Administrar usuarios</a>
+
+            </article>
+
+
+            <article class="panel-card">
+
+                <h3>Gestión académica</h3>
+
+                <p>
+                    Administra la información académica,
+                    programas y actividades universitarias.
+                </p>
+
+                <a href="../Recursos/academica.html">Administrar información</a>
+
+            </article>
+
+
+        
+            <article class="panel-card">
+
+                <h3>Mi cuenta</h3>
+
+                <p>
+                    Consulta tu sesión y tus datos
+                    de administrador.
+                </p>
+
+                <a href="#" id="verCuenta">Ver mi cuenta</a>
+
+            </article>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<footer class="pie-admin">
+    <p>
+        © 2026 Universidad Cultural STARSITY.
+        Todos los derechos reservados.
+    </p>
+</footer>
+
+
+<!-- CONTROL DE ACCESO -->
+
+<script>
+
+    // Verificar sesión del administrador
+
+    const rol = sessionStorage.getItem("rol");
+    const usuario = sessionStorage.getItem("usuarioLogueado");
+
+    if (rol !== "admin" || !usuario) {
+
+        alert("Acceso no autorizado.");
+
+        window.location.replace("../Recursos/login.html");
+
+    } else {
+
+        document.getElementById("nombreAdmin").textContent = usuario;
+
+    }
+
+
+    // Cerrar sesión
+
+    document.getElementById("btnCerrarAdmin")
+    .addEventListener("click", function() {
+
+        sessionStorage.clear();
+
+        window.location.replace("../index.html");
+
+    });
+
+
+    // Consultar cuenta
+
+    document.getElementById("verCuenta")
+    .addEventListener("click", function(e) {
+
+        e.preventDefault();
+
+        alert("Sesión activa: " + usuario);
+
+    });
+
+</script>
+
+</body>
+</html>

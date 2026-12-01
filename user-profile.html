@@ -1,0 +1,196 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>STARSITY - Portal del Estudiante</title>
+
+    <link rel="stylesheet" href="../estilos.css">
+
+</head>
+
+<body>
+
+<!-- ENCABEZADO INSTITUCIONAL -->
+
+<header class="encabezado">
+
+    <img src="../Recursos/Logo.png"
+         class="logo"
+         alt="Logo Universidad Cultural STARSITY">
+
+    <h1>Universidad Cultural STARSITY</h1>
+
+    <h2 style="color: white;">
+        Portal web institucional
+    </h2>
+
+
+</header>
+
+
+<!-- CONTENIDO PRINCIPAL -->
+
+<main class="panel-contenedor">
+
+    <section class="bienvenida">
+
+        <h2>Portal del Estudiante</h2>
+
+        <h3>
+            ¡Bienvenido, <span id="nombreUsuario">Estudiante</span>!
+        </h3>
+
+        <p>
+            Nos alegra tenerte en la Universidad Cultural STARSITY.
+            Desde este espacio podrás consultar información y acceder
+            a los servicios disponibles para nuestra comunidad estudiantil.
+        </p>
+
+        <button id="btnCerrar" class="cerrar-sesion">
+            Cerrar Sesión
+        </button>
+
+    </section>
+
+
+    <!-- SERVICIOS DEL ESTUDIANTE -->
+
+    <section>
+
+        <h2 style="color: darkred;">
+            Mi espacio académico
+        </h2>
+
+        <div class="panel-grid">
+
+            <article class="panel-card">
+
+                <h3>Mi perfil</h3>
+
+                <p>
+                    Consulta tu información personal y los datos
+                    de tu cuenta de estudiante.
+                </p>
+
+                <a href="#" id="btnPerfil">Ver mi perfil</a>
+
+            </article>
+
+
+            <article class="panel-card">
+
+                <h3>Información académica</h3>
+
+                <p>
+                    Consulta información sobre programas,
+                    cursos y actividades académicas.
+                </p>
+
+                <a href="../Recursos/Informacion academica.html">
+                    Consultar
+                </a>
+
+            </article>
+
+
+            <article class="panel-card">
+
+                <h3>Servicios universitarios</h3>
+
+                <p>
+                    Conoce los servicios y recursos
+                    disponibles para los estudiantes.
+                </p>
+
+                <a href="../Recursos/Opciones.html">
+                    Ver servicios
+                </a>
+
+            </article>
+
+
+            <article class="panel-card">
+
+                <h3>Contacto</h3>
+
+                <p>
+                    Comunícate con la universidad para recibir
+                    información y asistencia.
+                </p>
+
+                <a href="../Recursos/Contacto.html">
+                    Contactar
+                </a>
+
+            </article>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<!-- PIE DE PÁGINA -->
+
+<footer class="pie-admin">
+    <p>
+        © 2026 Universidad Cultural STARSITY.
+        Todos los derechos reservados.
+    </p>
+</footer>
+
+
+<!-- CONTROL DE SESIÓN -->
+
+<script>
+
+    // Verificar que el usuario haya iniciado sesión
+
+    const usuario = sessionStorage.getItem("usuarioLogueado");
+    const rol = sessionStorage.getItem("rol");
+
+    if (!usuario || rol !== "user") {
+
+        alert("Debes iniciar sesión para acceder a tu perfil.");
+
+        window.location.replace("../Recursos/registrarse.html");
+
+    } else {
+
+        document.getElementById("nombreUsuario").textContent = usuario;
+
+    }
+
+
+    // Cerrar sesión
+
+    document.getElementById("btnCerrar")
+    .addEventListener("click", function() {
+
+        sessionStorage.clear();
+
+        window.location.replace("../index.html");
+
+    });
+
+
+    // Mostrar información del perfil
+
+    document.getElementById("btnPerfil")
+    .addEventListener("click", function(e) {
+
+        e.preventDefault();
+
+        alert("Usuario: " + usuario + "\nRol: Estudiante");
+
+    });
+
+</script>
+
+</body>
+</html>

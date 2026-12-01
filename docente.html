@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STARSITY - Portal del Docente</title>
+    <link rel="stylesheet" href="../estilos.css">
+</head>
+
+<body>
+
+<header class="encabezado">
+    <img src="../Recursos/Logo.png" class="logo" alt="Logo Universidad Cultural STARSITY">
+    <h1>Universidad Cultural STARSITY</h1>
+    <h2 style="color: white;">Portal Docente y Gestión de Cátedras</h2>
+    
+</header>
+
+<main class="panel-contenedor">
+    <section class="bienvenida">
+        <h2>Dashboard del Docente</h2>
+        <h3>Bienvenido/a, <span id="nombreDocente">docente1</span></h3>
+        
+        <button id="btnCerrarDocente" class="cerrar-sesion">Cerrar Sesión</button>
+    </section>
+
+    <section class="modulo-interactivo">
+        <h3>Mis Asignaturas</h3>
+        <div id="tablaAsignaturasDocente"></div>
+    </section>
+
+    <section class="modulo-interactivo">
+        <h3>Estudiantes Inscritos en Mis Materias</h3>
+        <p>Este listado refleja en tiempo real los alumnos que han inscrito tus asignaturas desde el Portal del Estudiante.</p>
+        <div id="tablaAlumnosDocente"></div>
+    </section>
+</main>
+
+<script src="Script.js"></script>
+<script>
+    const sesionDocente = sessionStorage.getItem("usuarioLogueado") || "docente1";
+    let docenteActivo = sesionDocente;
+
+    const selectDocente = document.getElementById("selectorDocente");
+    if (selectDocente) {
+        const existeEnSelector = Array.from(selectDocente.options).some(opt => opt.value === docenteActivo);
+        if (existeEnSelector) {
+            selectDocente.value = docenteActivo;
+        } else if (selectDocente.options.length > 0) {
+            selectDocente.value = selectDocente.options[0].value;
+            if (!docenteActivo.startsWith("DOC-")) {
+                docenteActivo = selectDocente.value;
+            }
+        }
+    }
+
+    function obtenerListaUsuarios() {
+        try {
+            const datos = JSON.parse(localStorage.getItem("usuarios") || "[]");
+            return Array.isArray(datos) ? datos : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function obtenerNombreCompletoUsuario(identificador) {
+        if (!identificador) return "";
+        const usuarios = obtenerListaUsuarios();
+        const encontrado = usuarios.find(
+            u => (u.usuario || "").toLowerCase() === String(identificador).toLowerCase()
+        );
+
+        if (encontrado) {
+            const nombre = encontrado.nombre || encontrado.nombrePila || "";
+            const apellido = encontrado.apellido || "";
+            const armado = `${nombre} ${apellido}`.trim();
+            if (armado) return armado;
+        }
+
+        if (
+            String(identificador).toLowerCase() === String(sesionDocente).toLowerCase() &&
+            sessionStorage.getItem("nombrePila")
+        ) {
+            return sessionStorage.getItem("nombrePila");
+        }
+
+        return identificador;
+    }
+
+    function refrescarDashboardDocente() {
+        const nombreDocenteMostrado = obtenerNombreCompletoUsuario(docenteActivo);
+        document.getElementById("nombreDocente").textContent = nombreDocenteMostrado;
+
+        const misMaterias = CATALOGO_MATERIAS.filter(m => m.docenteId === docenteActivo);
+        const misAlumnos = obtenerEstudiantesPorDocente(docenteActivo);
+
+        document.getElementById("tablaAsignaturasDocente").innerHTML = `
+            <table class="tabla-starsity">
+                <thead>
+                    <tr><th>Código</th><th>Asignatura</th><th>Horario</th><th>Periodo</th><th>Total Inscritos</th></tr>
+                </thead>
+                <tbody>
+                    ${misMaterias.length
+                        ? misMaterias.map(m => {
+                            const count = misAlumnos.filter(a => a.codigoMateria === m.codigo).length;
+                            return `
+                                <tr>
+                                    <td>${m.codigo}</td>
+                                    <td>${m.nombre}</td>
+                                    <td>${m.horario}</td>
+                                    <td>${m.periodo}</td>
+                                    <td><strong>${count}</strong></td>
+                                </tr>
+                            `;
+                        }).join("")
+                        : `<tr><td colspan="5">No hay asignaturas asignadas a este docente en el catálogo.</td></tr>`
+                    }
+                </tbody>
+            </table>
+        `;
+
+        document.getElementById("tablaAlumnosDocente").innerHTML = `
+            <table class="tabla-starsity">
+                <thead>
+                    <tr><th>Estudiante</th><th>Código Materia</th><th>Asignatura</th><th>Horario</th><th>Estado</th></tr>
+                </thead>
+                <tbody>
+                    ${misAlumnos.length
+                        ? misAlumnos.map(a => {
+                            const nombreAlumno = obtenerNombreCompletoUsuario(a.estudiante);
+                            return `
+                                <tr>
+                                    <td><strong>${nombreAlumno}</strong></td>
+                                    <td>${a.codigoMateria}</td>
+                                    <td>${a.nombreMateria}</td>
+                                    <td>${a.horario}</td>
+                                    <td>Inscrito / Activo</td>
+                                </tr>
+                            `;
+                        }).join("")
+                        : `<tr><td colspan="5">Aún no hay estudiantes inscritos en tus asignaturas.</td></tr>`
+                    }
+                </tbody>
+            </table>
+        `;
+    }
+
+    if (selectDocente) {
+        selectDocente.addEventListener("change", (e) => {
+            docenteActivo = e.target.value;
+            refrescarDashboardDocente();
+        });
+    }
+
+    document.getElementById("btnCerrarDocente").addEventListener("click", () => {
+        sessionStorage.clear();
+        window.location.replace("../index.html");
+    });
+
+    refrescarDashboardDocente();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STARSITY - Noticias, avisos y actividades</title>
+    <link rel="stylesheet" href="../estilos.css">
+</head>
+
+<body>
+
+<header class="encabezado">
+    <img src="../Recursos/Logo.png" class="logo" alt="Logo Universidad Cultural STARSITY">
+    <h1>Universidad Cultural STARSITY</h1>
+    <h2 style="color: white;">Noticias, avisos y actividades</h2>
+    <nav>
+        <ul>
+            <li><a href="../Administraccion/admin-dashboard.html">Panel admin</a></li>
+        </ul>
+    </nav>
+</header>
+
+<main class="panel-contenedor">
+
+    <section class="bienvenida">
+        <h2>Publicar Texto e Imagen en Inicio</h2>
+        <p>Lo que publiques aquí se guardará en el navegador y aparecerá en la página de inicio.</p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" id="btnVistaPreviaInicio" class="btn-accion">
+                Ver vista previa de Inicio
+            </button>
+            <a href="../Administraccion/admin-dashboard.html" class="btn-accion">
+                Regresar al panel admin
+            </a>
+        </div>
+    </section>
+
+    <!-- VISTA PREVIA -->
+    <section id="contenedorVistaPreviaInicio" class="modulo-interactivo" style="display: none;">
+        <div class="barra-vista-previa">
+            <h3 style="margin: 0;">Vista previa de Inicio</h3>
+
+            <div class="controles-tamano">
+                <button type="button" class="btn-tamano" data-escala="0.6" data-alto="320">Pequeño</button>
+                <button type="button" class="btn-tamano activo" data-escala="0.8" data-alto="420">Mediano</button>
+                <button type="button" class="btn-tamano" data-escala="1" data-alto="560">Grande</button>
+
+                <label for="rangoEscala" style="font-size: 0.9rem; margin-left: 6px;">
+                    Zoom: <strong id="valorZoom">80%</strong>
+                </label>
+                <input type="range" id="rangoEscala" min="40" max="120" value="80" step="5">
+
+                <button type="button" id="btnCerrarVistaPrevia" class="btn-peligro">Cerrar</button>
+            </div>
+        </div>
+
+        <div class="marco-miniatura-inicio" id="marcoMiniatura">
+            <iframe id="iframeInicio" src="../index.html" title="Vista previa de Inicio"></iframe>
+        </div>
+    </section>
+
+    <section class="modulo-interactivo">
+        <h3>Nueva publicación</h3>
+        <form id="formAcademica">
+            <div class="form-grupo">
+                <label for="tituloInfo">Título o encabezado:</label>
+                <input type="text" id="tituloInfo" placeholder="Ej: Apertura de inscripciones 2027-1" required>
+            </div>
+
+            <div class="form-grupo">
+                <label for="textoInfo">Texto o descripción:</label>
+                <textarea id="textoInfo" rows="4" style="width:100%; max-width:550px; padding:8px; border:1px solid #bbb; border-radius:5px;" placeholder="Escribe la información académica para mostrar en inicio..." required></textarea>
+            </div>
+
+            <div class="form-grupo">
+                <label for="archivoImagen">Subir imagen desde tu equipo (opcional):</label>
+                <input type="file" id="archivoImagen" accept="image/*">
+            </div>
+
+            <div class="form-grupo">
+                <label for="urlImagen">O ruta / URL de imagen (opcional):</label>
+                <input type="text" id="urlImagen" placeholder="Ej: ../Recursos/Logo.png o https://...">
+            </div>
+
+            <button type="submit" class="btn-accion">Guardar y publicar en Inicio</button>
+            <p id="estadoPublicacion" style="margin-top:10px; font-weight:bold;"></p>
+        </form>
+    </section>
+
+    <section class="modulo-interactivo">
+        <h3>Publicaciones activas en Inicio</h3>
+        <div id="listaPublicaciones"></div>
+    </section>
+
+</main>
+
+<footer class="pie-admin">
+    <p>© 2026 Universidad Cultural STARSITY. Todos los derechos reservados.</p>
+</footer>
+
+<script>
+    // Verificar rol de administrador (ajusta la ruta del login si tu archivo está en otra carpeta)
+    if (
+        sessionStorage.getItem("rol") !== "admin" ||
+        !sessionStorage.getItem("usuarioLogueado")
+    ) {
+        alert("Acceso restringido: debes iniciar sesión como administrador.");
+        window.location.replace("../Recursos/login.html");
+    }
+
+    const CLAVE_INFO = "starsity_info_academica";
+
+    function obtenerPublicaciones() {
+        try {
+            const datos = JSON.parse(localStorage.getItem(CLAVE_INFO) || "[]");
+            return Array.isArray(datos) ? datos : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function guardarPublicaciones(lista) {
+        localStorage.setItem(CLAVE_INFO, JSON.stringify(lista));
+    }
+
+    function leerArchivoComoBase64(archivo) {
+        return new Promise((resolve, reject) => {
+            const lector = new FileReader();
+            lector.onload = () => resolve(lector.result);
+            lector.onerror = reject;
+            lector.readAsDataURL(archivo);
+        });
+    }
+
+    function renderizarPublicaciones() {
+        const contenedor = document.getElementById("listaPublicaciones");
+        const lista = obtenerPublicaciones();
+
+        if (lista.length === 0) {
+            contenedor.innerHTML = "<p>No hay publicaciones registradas todavía.</p>";
+            return;
+        }
+
+        contenedor.innerHTML = lista.map((item, idx) => `
+            <article class="panel-card" style="margin-bottom: 16px;">
+                <div>
+                    <h4>${item.titulo}</h4>
+                    <p>${item.texto}</p>
+                    ${item.imagen ? `<img src="${item.imagen}" alt="${item.titulo}" style="max-width: 260px; border-radius: 8px; margin-top: 8px;">` : ""}
+                </div>
+                <div style="margin-top: 12px;">
+                    <button type="button" class="btn-peligro" onclick="eliminarPublicacion(${idx})">Eliminar</button>
+                </div>
+            </article>
+        `).join("");
+    }
+
+    window.eliminarPublicacion = function (indice) {
+        const lista = obtenerPublicaciones();
+        lista.splice(indice, 1);
+        guardarPublicaciones(lista);
+        renderizarPublicaciones();
+        refrescarVistaPreviaInicio();
+    };
+
+    document.getElementById("formAcademica").addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const titulo = document.getElementById("tituloInfo").value.trim();
+        const texto = document.getElementById("textoInfo").value.trim();
+        const archivo = document.getElementById("archivoImagen").files[0];
+        const urlManual = document.getElementById("urlImagen").value.trim();
+        const estado = document.getElementById("estadoPublicacion");
+
+        let imagenFinal = urlManual;
+        if (archivo) {
+            imagenFinal = await leerArchivoComoBase64(archivo);
+        }
+
+        const lista = obtenerPublicaciones();
+        lista.unshift({
+            titulo,
+            texto,
+            imagen: imagenFinal,
+            fecha: new Date().toLocaleDateString("es-DO")
+        });
+
+        guardarPublicaciones(lista);
+        this.reset();
+        estado.style.color = "green";
+        estado.textContent = "Información publicada correctamente en Inicio.";
+        renderizarPublicaciones();
+        refrescarVistaPreviaInicio();
+    });
+
+    renderizarPublicaciones();
+
+    const btnVistaPrevia = document.getElementById("btnVistaPreviaInicio");
+    const btnCerrarVistaPrevia = document.getElementById("btnCerrarVistaPrevia");
+    const contenedorVistaPrevia = document.getElementById("contenedorVistaPreviaInicio");
+    const iframeInicio = document.getElementById("iframeInicio");
+    const marcoMiniatura = document.getElementById("marcoMiniatura");
+    const rangoEscala = document.getElementById("rangoEscala");
+    const valorZoom = document.getElementById("valorZoom");
+    const botonesTamano = document.querySelectorAll(".btn-tamano");
+
+    function aplicarTamanoVistaPrevia(escalaDecimal, altoPx) {
+        if (!marcoMiniatura) return;
+        const escalaSegura = Math.max(0.3, Math.min(1.5, Number(escalaDecimal)));
+
+        marcoMiniatura.style.setProperty("--escala-preview", escalaSegura);
+
+        if (typeof altoPx === "number" && !Number.isNaN(altoPx)) {
+            marcoMiniatura.style.height = `${altoPx}px`;
+        }
+
+        if (rangoEscala) {
+            rangoEscala.value = Math.round(escalaSegura * 100);
+        }
+        if (valorZoom) {
+            valorZoom.textContent = `${Math.round(escalaSegura * 100)}%`;
+        }
+    }
+
+    botonesTamano.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            botonesTamano.forEach((b) => b.classList.remove("activo"));
+            btn.classList.add("activo");
+
+            const escala = parseFloat(btn.dataset.escala);
+            const alto = parseInt(btn.dataset.alto, 10);
+            aplicarTamanoVistaPrevia(escala, alto);
+        });
+    });
+
+    if (rangoEscala) {
+        rangoEscala.addEventListener("input", (e) => {
+            const porcentaje = parseInt(e.target.value, 10);
+            const escala = porcentaje / 100;
+            const altoAjustado = Math.max(260, Math.round(porcentaje * 5.2));
+
+            botonesTamano.forEach((b) => b.classList.remove("activo"));
+            aplicarTamanoVistaPrevia(escala, altoAjustado);
+        });
+    }
+
+    function refrescarVistaPreviaInicio() {
+        if (iframeInicio && contenedorVistaPrevia && contenedorVistaPrevia.style.display !== "none") {
+            iframeInicio.src = "../index.html?v=" + Date.now();
+        }
+    }
+
+    if (btnVistaPrevia && contenedorVistaPrevia && iframeInicio) {
+        btnVistaPrevia.addEventListener("click", function () {
+            const estaVisible = contenedorVistaPrevia.style.display === "block";
+            contenedorVistaPrevia.style.display = estaVisible ? "none" : "block";
+            if (!estaVisible) {
+                iframeInicio.src = "../index.html?v=" + Date.now();
+            }
+        });
+    }
+
+    if (btnCerrarVistaPrevia && contenedorVistaPrevia) {
+        btnCerrarVistaPrevia.addEventListener("click", function () {
+            contenedorVistaPrevia.style.display = "none";
+        });
+    }
+</script>
+
+</body>
+</html>

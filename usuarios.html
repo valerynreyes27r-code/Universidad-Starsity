@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STARSITY - Gestión de Usuarios</title>
+    <link rel="stylesheet" href="../estilos.css">
+</head>
+
+<body>
+
+<header class="encabezado">
+    <img src="../Recursos/Logo.png" class="logo" alt="Logo STARSITY">
+    <h1>Universidad Cultural STARSITY</h1>
+    <h2 style="color:white">Gestión de Usuarios</h2>
+</header>
+
+<main class="modulo">
+
+    <h2>Administración de usuarios</h2>
+
+    <div class="resumen">
+        Total de usuarios registrados:
+        <strong id="totalUsuarios">0</strong>
+    </div>
+
+    <h3 id="tituloFormulario">Registrar nuevo usuario</h3>
+
+    <form id="formUsuario" class="formulario">
+        <input type="text" id="nuevoNombre"
+               placeholder="Nombre" minlength="2" required>
+
+        <input type="text" id="nuevoApellido"
+               placeholder="Apellido" minlength="2" required>
+
+        <input type="text" id="nuevoUsuario"
+               placeholder="Nombre de usuario" minlength="4" required>
+
+        <select id="nuevoRol">
+            <option value="user">Estudiante</option>
+            <option value="docente">Docente</option>
+        </select>
+
+        <input type="password" id="nuevaPassword"
+               placeholder="Contraseña" required>
+
+        <div class="acciones">
+            <button type="submit" id="btnGuardar">Registrar usuario</button>
+            <button type="button" id="btnCancelar"
+                    class="secundario" hidden>Cancelar edición</button>
+        </div>
+    </form>
+
+    <p id="mensaje" class="mensaje" role="status"></p>
+
+    <h3>Lista de usuarios</h3>
+
+    <div class="tabla-contenedor">
+        <table>
+            <thead>
+                <tr>
+                    <th>N.º</th>
+                    <th>Nombre y Apellido</th>
+                    <th>Usuario</th>
+                    <th>Rol</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="listaUsuarios"></tbody>
+        </table>
+    </div>
+
+    <br>
+    <a href="admin-dashboard.html" class="volver">Volver al panel</a>
+
+</main>
+
+<script>
+    // CONTROL DE ACCESO
+    if (
+        sessionStorage.getItem("rol") !== "admin" ||
+        !sessionStorage.getItem("usuarioLogueado")
+    ) {
+        window.location.replace("../Recursos/registrarse.html");
+    }
+
+    const CLAVE = "usuarios";
+
+    const formulario = document.getElementById("formUsuario");
+    const campoNombre = document.getElementById("nuevoNombre");
+    const campoApellido = document.getElementById("nuevoApellido");
+    const campoUsuario = document.getElementById("nuevoUsuario");
+    const campoRol = document.getElementById("nuevoRol");
+    const campoPassword = document.getElementById("nuevaPassword");
+    const lista = document.getElementById("listaUsuarios");
+    const mensaje = document.getElementById("mensaje");
+
+    let indiceEdicion = null;
+
+    function obtenerUsuarios() {
+        try {
+            const datos = JSON.parse(localStorage.getItem(CLAVE) || "[]");
+            return Array.isArray(datos) ? datos : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function mostrarMensaje(texto, color = "green") {
+        mensaje.textContent = texto;
+        mensaje.style.color = color;
+    }
+
+    function renderizarUsuarios() {
+        const usuarios = obtenerUsuarios();
+
+        document.getElementById("totalUsuarios").textContent = usuarios.length;
+        lista.replaceChildren();
+
+        if (usuarios.length === 0) {
+            const fila = document.createElement("tr");
+            const celda = document.createElement("td");
+            celda.colSpan = 5;
+            celda.textContent = "No hay usuarios registrados.";
+            fila.appendChild(celda);
+            lista.appendChild(fila);
+            return;
+        }
+
+        usuarios.forEach((usuario, indice) => {
+            const fila = document.createElement("tr");
+
+            const numero = document.createElement("td");
+            numero.textContent = indice + 1;
+
+            const nombreCompleto = document.createElement("td");
+            const nom = usuario.nombre || "";
+            const ape = usuario.apellido || "";
+            nombreCompleto.textContent = (nom || ape) ? `${nom} ${ape}`.trim() : "Sin registro";
+
+            const nombreUsuario = document.createElement("td");
+            nombreUsuario.textContent = usuario.usuario;
+
+            const rol = document.createElement("td");
+            rol.textContent = usuario.rol === "docente" ? "Docente" : "Estudiante";
+
+            const acciones = document.createElement("td");
+            const grupo = document.createElement("div");
+            grupo.className = "acciones";
+
+            const botonEditar = document.createElement("button");
+            botonEditar.textContent = "Editar";
+            botonEditar.className = "editar";
+            botonEditar.addEventListener("click", () => editarUsuario(indice));
+
+            const botonEliminar = document.createElement("button");
+            botonEliminar.textContent = "Eliminar";
+            botonEliminar.className = "eliminar";
+            botonEliminar.addEventListener("click", () => eliminarUsuario(indice));
+
+            grupo.append(botonEditar, botonEliminar);
+            acciones.appendChild(grupo);
+            fila.append(numero, nombreCompleto, nombreUsuario, rol, acciones);
+            lista.appendChild(fila);
+        });
+    }
+
+    formulario.addEventListener("submit", function (e) {
+        e.preventDefault();
+
+        const nombre = campoNombre.value.trim();
+        const apellido = campoApellido.value.trim();
+        const usuario = campoUsuario.value.trim().toLowerCase();
+        const rol = campoRol.value;
+        const password = campoPassword.value;
+        const usuarios = obtenerUsuarios();
+
+        if (nombre.length < 2 || apellido.length < 2 || usuario.length < 4) {
+            mostrarMensaje("Verifica nombre, apellido (mín. 2 letras) y usuario (mín. 4 caracteres).", "red");
+            return;
+        }
+
+        if (indiceEdicion === null && !password.trim()) {
+            mostrarMensaje("Completa la contraseña.", "red");
+            return;
+        }
+
+        if (usuario === "admin") {
+            mostrarMensaje("Ese nombre está reservado.", "red");
+            return;
+        }
+
+        const duplicado = usuarios.some((u, i) =>
+            u.usuario.toLowerCase() === usuario && i !== indiceEdicion
+        );
+
+        if (duplicado) {
+            mostrarMensaje("Ese nombre de usuario ya existe.", "red");
+            return;
+        }
+
+        if (indiceEdicion === null) {
+            usuarios.push({
+                nombre: nombre,
+                apellido: apellido,
+                usuario: usuario,
+                password: password,
+                rol: rol
+            });
+            mostrarMensaje("Usuario registrado correctamente.");
+        } else {
+            usuarios[indiceEdicion].nombre = nombre;
+            usuarios[indiceEdicion].apellido = apellido;
+            usuarios[indiceEdicion].usuario = usuario;
+            usuarios[indiceEdicion].rol = rol;
+
+            if (password.trim()) {
+                usuarios[indiceEdicion].password = password;
+            }
+            mostrarMensaje("Datos del usuario actualizados.");
+        }
+
+        localStorage.setItem(CLAVE, JSON.stringify(usuarios));
+
+        cancelarEdicion();
+        renderizarUsuarios();
+    });
+
+    function editarUsuario(indice) {
+        const usuario = obtenerUsuarios()[indice];
+        if (!usuario) return;
+
+        indiceEdicion = indice;
+
+        campoNombre.value = usuario.nombre || "";
+        campoApellido.value = usuario.apellido || "";
+        campoUsuario.value = usuario.usuario;
+        campoRol.value = usuario.rol || "user";
+        campoPassword.value = "";
+        campoPassword.required = false;
+        campoPassword.placeholder = "Nueva contraseña (opcional)";
+
+        document.getElementById("tituloFormulario").textContent = "Editar usuario";
+        document.getElementById("btnGuardar").textContent = "Guardar cambios";
+        document.getElementById("btnCancelar").hidden = false;
+
+        campoNombre.focus();
+    }
+
+    function cancelarEdicion() {
+        indiceEdicion = null;
+        formulario.reset();
+
+        campoPassword.required = true;
+        campoPassword.placeholder = "Contraseña";
+
+        document.getElementById("tituloFormulario").textContent = "Registrar nuevo usuario";
+        document.getElementById("btnGuardar").textContent = "Registrar usuario";
+        document.getElementById("btnCancelar").hidden = true;
+    }
+
+    function eliminarUsuario(indice) {
+        const usuarios = obtenerUsuarios();
+        if (!usuarios[indice]) return;
+
+        if (!confirm("¿Estás seguro de eliminar esta cuenta?")) return;
+
+        usuarios.splice(indice, 1);
+        localStorage.setItem(CLAVE, JSON.stringify(usuarios));
+
+        if (indiceEdicion === indice) {
+            cancelarEdicion();
+        }
+
+        mostrarMensaje("Cuenta eliminada correctamente.");
+        renderizarUsuarios();
+    }
+
+    document.getElementById("btnCancelar").addEventListener("click", cancelarEdicion);
+
+    renderizarUsuarios();
+</script>
+
+<footer class="pie-admin">
+    <p>
+        © 2026 Universidad Cultural STARSITY.
+        Todos los derechos reservados.
+    </p>
+</footer>
+</body>
+</html>
